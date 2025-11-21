@@ -41,115 +41,102 @@ export async function POST(req: NextRequest) {
             const arrayBuffer = await file.arrayBuffer();
             const buffer = Buffer.from(arrayBuffer);
 
-            if (buffer.length === 0) {
-                throw new Error("Empty file buffer");
-            }
-
             text = await extractTextFromPDF(buffer);
-
-            // Clean up text
             text = text.replace(/\s+/g, ' ').trim();
 
-            console.log('PDF Parsed successfully. Text length:', text.length);
-
-            // LIMIT TEXT LENGTH to prevent timeouts (Edge TTS has limits and serverless functions time out)
-            const MAX_CHARS = 1000; // Reduced to 1000 to prevent timeouts
-            if (text.length > MAX_CHARS) {
-                console.warn(`Text too long (${text.length} chars). Truncating to ${MAX_CHARS} chars for demo purposes.`);
-                text = text.substring(0, MAX_CHARS);
-                text += "... [Audio truncated due to length limits]";
-            }
-
-            if (text.length < 10) {
-                console.warn("Extracted text is suspiciously short.");
-            }
+            console.log(`✓ Extracted ${text.length} characters`);
 
         } catch (parseError: any) {
-            console.error('PDF Parsing failed:', parseError);
+            console.error('PDF parsing failed:', parseError);
             return NextResponse.json({
-                error: `PDF Parsing Failed: ${parseError.message}. Ensure the PDF contains selectable text (not scanned images).`
+                error: `PDF parsing failed: ${parseError.message}`
             }, { status: 400 });
         }
 
-        if (!text || text.trim().length === 0) {
-            return NextResponse.json({ error: 'Could not extract text from PDF' }, { status: 400 });
+        if (!text || text.length === 0) {
+            return NextResponse.json({ error: 'No text found in PDF' }, { status: 400 });
         }
 
-        // 2. TTS Generation (Real)
-        console.log('Starting TTS generation...');
-        // @ts-ignore
-        const { EdgeTTS } = require('node-edge-tts');
+        // 2. Generate audio using gTTS (Google TTS - free)
+        console.log('Generating audio with gTTS...');
 
-        const tts = new EdgeTTS({
-            voice: 'en-US-ChristopherNeural',
-            lang: 'en-US',
-            outputFormat: 'audio-24khz-48kbitrate-mono-mp3'
-        });
-
-        // Create a temp file path
+        const gtts = require('gtts');
         const tempFilePath = path.join(os.tmpdir(), `audio-${Date.now()}.mp3`);
 
-        // Generate audio to file
-        await tts.ttsPromise(text, tempFilePath);
-
-        // Read file to buffer
-        const audioBuffer = fs.readFileSync(tempFilePath);
-
-        // Clean up temp file
-        fs.unlinkSync(tempFilePath);
-
-        console.log('TTS generation successful, buffer size:', audioBuffer.length);
-
-        // 3. Upload to Cloudinary
-        console.log('Starting Cloudinary upload...');
-        let uploadResult: any;
         try {
-            uploadResult = await new Promise<any>((resolve, reject) => {
+            const tts = new gtts(text, 'en');
+
+            await new Promise<void>((resolve, reject) => {
+                tts.save(tempFilePath, (err: any) => {
+                    if (err) reject(err);
+                    else resolve();
+                });
+            });
+
+            const audioBuffer = fs.readFileSync(tempFilePath);
+            fs.unlinkSync(tempFilePath);
+
+            console.log(`✓ Generated ${(audioBuffer.length / 1024).toFixed(0)}KB audio`);
+
+            // 3. Upload to Cloudinary
+            const uploadResult: any = await new Promise((resolve, reject) => {
                 const uploadStream = cloudinary.uploader.upload_stream(
                     { resource_type: 'video', folder: 'audiobooks' },
                     (error, result) => {
-                        if (error) {
-                            console.error('Cloudinary Upload Error:', error);
-                            reject(error);
-                        } else {
-                            console.log('Cloudinary Upload Success:', result);
-                            resolve(result);
-                        }
+                        if (error) reject(error);
+                        else resolve(result);
                     }
                 );
-
                 const stream = Readable.from(audioBuffer);
                 stream.pipe(uploadStream);
             });
-        } catch (cloudError: any) {
-            console.error('Cloudinary Blocked:', cloudError);
+
+            // 4. Save to database
+            await dbConnect();
+
+            const { clerkClient } = await import('@clerk/nextjs/server');
+            const client = await clerkClient();
+            const clerkUser = await client.users.getUser(userId);
+            const userEmail = clerkUser.emailAddresses[0]?.emailAddress || 'user@example.com';
+
+            await User.findOneAndUpdate(
+                { clerkId: userId },
+                {
+                    $setOnInsert: {
+                        email: userEmail,
+                        clerkId: userId
+                    }
+                },
+                { upsert: true, new: true }
+            );
+
+            const audiobook = await Audiobook.create({
+                title: file.name.replace('.pdf', ''),
+                cloudinaryUrl: uploadResult.secure_url,
+                userId: userId,
+                duration: uploadResult.duration || 0,
+            });
+
+            console.log(`✓ Success! Audiobook ID: ${audiobook._id}`);
+
             return NextResponse.json({
-                error: `Cloudinary Error: ${cloudError.message || 'Upload failed'}. Check your API keys and limits.`
-            }, { status: cloudError.http_code || 500 });
+                success: true,
+                audiobookId: audiobook._id,
+                duration: uploadResult.duration
+            });
+
+        } catch (ttsError: any) {
+            console.error('gTTS failed:', ttsError);
+            if (fs.existsSync(tempFilePath)) {
+                fs.unlinkSync(tempFilePath);
+            }
+            return NextResponse.json({
+                error: `Audio generation failed: ${ttsError.message}`
+            }, { status: 500 });
         }
 
-        // 4. Save to DB
-        await dbConnect();
-
-        await User.findOneAndUpdate(
-            { clerkId: userId },
-            {
-                $setOnInsert: { email: 'user@example.com' } // Placeholder
-            },
-            { upsert: true, new: true }
-        );
-
-        const audiobook = await Audiobook.create({
-            title: file.name.replace('.pdf', ''),
-            cloudinaryUrl: uploadResult.secure_url,
-            userId: userId,
-            duration: uploadResult.duration || 0,
-        });
-
-        return NextResponse.json({ success: true, audiobookId: audiobook._id });
-
     } catch (error: any) {
-        console.error('Conversion Error:', error);
-        return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+        console.error('Error:', error);
+        return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }
