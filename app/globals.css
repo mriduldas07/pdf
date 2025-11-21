@@ -1,26 +1,71 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+@theme {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  /* Mechanical Theme Colors */
+  --mech-bg: #0f172a; /* Slate 900 */
+  --mech-surface: #1e293b; /* Slate 800 */
+  --mech-border: #334155; /* Slate 700 */
+  --mech-accent: #06b6d4; /* Cyan 500 */
+  --mech-accent-glow: rgba(6, 182, 212, 0.5);
+  --mech-text-main: #e2e8f0; /* Slate 200 */
+  --mech-text-dim: #94a3b8; /* Slate 400 */
+  --mech-warning: #f59e0b; /* Amber 500 */
+  --mech-success: #10b981; /* Emerald 500 */
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--mech-bg);
+  color: var(--mech-text-main);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Mechanical Utilities */
+.mech-panel {
+  background-color: var(--mech-surface);
+  border: 1px solid var(--mech-border);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+  position: relative;
+}
+
+.mech-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--mech-accent), transparent);
+  opacity: 0.5;
+}
+
+.mech-border-dashed {
+  border: 1px dashed var(--mech-border);
+}
+
+.mech-text-mono {
+  font-family: var(--font-mono), monospace;
+  letter-spacing: 0.05em;
+}
+
+.mech-btn {
+  background: var(--mech-surface);
+  border: 1px solid var(--mech-accent);
+  color: var(--mech-accent);
+  padding: 0.5rem 1rem;
+  text-transform: uppercase;
+  font-size: 0.875rem;
+  letter-spacing: 0.1em;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.mech-btn:hover {
+  background: var(--mech-accent);
+  color: var(--mech-bg);
+  box-shadow: 0 0 15px var(--mech-accent-glow);
 }

@@ -9,13 +9,29 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@clerk/nextjs": "^6.35.3",
+    "@clerk/themes": "^2.4.38",
+    "@napi-rs/canvas": "^0.1.82",
+    "canvas": "^3.2.0",
+    "cloudinary": "^2.8.0",
+    "clsx": "^2.1.1",
+    "framer-motion": "^12.23.24",
+    "lucide-react": "^0.554.0",
+    "mongoose": "^8.20.1",
     "next": "16.0.3",
+    "next-cloudinary": "^6.17.5",
+    "node-edge-tts": "^1.2.8",
+    "pdf-lib": "^1.17.1",
+    "pdf-parse": "1.1.1",
     "react": "19.2.0",
-    "react-dom": "19.2.0"
+    "react-dom": "19.2.0",
+    "react-dropzone": "^14.3.8",
+    "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/pdf-parse": "^1.1.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

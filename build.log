@@ -1,0 +1,34 @@
+
+> pdftoaudio@0.1.0 build
+> next build
+
+   ▲ Next.js 16.0.3 (Turbopack)
+   - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 3.2s
+   Running TypeScript ...
+   Collecting page data using 11 workers ...
+Warning: Cannot load "@napi-rs/canvas" package: "Error: Cannot find module '@napi-rs/canvas'
+Require stack:
+- E:\ROOT\node_modules\pdf-parse\dist\pdf-parse\cjs\index.cjs".
+Warning: Cannot polyfill `DOMMatrix`, rendering may be broken.
+Warning: Cannot polyfill `ImageData`, rendering may be broken.
+Warning: Cannot polyfill `Path2D`, rendering may be broken.
+ReferenceError: DOMMatrix is not defined
+    at module evaluation (E:\Business\pdftoaudio\.next\server\chunks\[root-of-the-server]__2c4b76c6._.js:12:117848)
+    at instantiateModule (E:\Business\pdftoaudio\.next\server\chunks\[turbopack]_runtime.js:715:9)
+    at getOrInstantiateModuleFromParent (E:\Business\pdftoaudio\.next\server\chunks\[turbopack]_runtime.js:738:12)
+    at Context.commonJsRequire [as r] (E:\Business\pdftoaudio\.next\server\chunks\[turbopack]_runtime.js:249:12)
+    at module evaluation (E:\Business\pdftoaudio\.next\server\chunks\[root-of-the-server]__2c4b76c6._.js:17:8531)
+    at instantiateModule (E:\Business\pdftoaudio\.next\server\chunks\[turbopack]_runtime.js:715:9)
+    at instantiateRuntimeModule (E:\Business\pdftoaudio\.next\server\chunks\[turbopack]_runtime.js:743:12)
+    at getOrInstantiateRuntimeModule (E:\Business\pdftoaudio\.next\server\chunks\[turbopack]_runtime.js:756:12)
+    at Object.m (E:\Business\pdftoaudio\.next\server\chunks\[turbopack]_runtime.js:765:18)
+    at Object.<anonymous> (E:\Business\pdftoaudio\.next\server\app\api\convert\route.js:8:3)
+
+> Build error occurred
+Error: Failed to collect page data for /api/convert
+    at ignore-listed frames {
+  type: 'Error'
+}
